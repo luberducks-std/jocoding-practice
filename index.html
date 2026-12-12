@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>로또 번호 추천기</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --card: #1e293b;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --accent: #6366f1;
+    --accent-hover: #818cf8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+    background: radial-gradient(circle at top, #1e1b4b, var(--bg) 60%);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    padding: 40px 16px;
+  }
+  .container { width: 100%; max-width: 640px; }
+  header { text-align: center; margin-bottom: 28px; }
+  h1 { font-size: 2.2rem; margin-bottom: 8px; }
+  header p { color: var(--muted); }
+
+  .card {
+    background: var(--card);
+    border-radius: 16px;
+    padding: 24px;
+    margin-bottom: 20px;
+    box-shadow: 0 10px 30px rgba(0,0,0,.3);
+  }
+  .card h2 { font-size: 1.1rem; margin-bottom: 14px; }
+
+  .options { display: grid; gap: 14px; }
+  .options label { display: block; font-size: .9rem; color: var(--muted); margin-bottom: 6px; }
+  .options input, .options select {
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid #334155;
+    background: #0f172a;
+    color: var(--text);
+    font-size: 1rem;
+  }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+
+  .btn {
+    width: 100%;
+    padding: 14px;
+    border: none;
+    border-radius: 12px;
+    background: var(--accent);
+    color: #fff;
+    font-size: 1.1rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background .2s, transform .1s;
+    margin-top: 6px;
+  }
+  .btn:hover { background: var(--accent-hover); }
+  .btn:active { transform: scale(.98); }
+  .btn.secondary { background: #334155; font-size: .9rem; padding: 10px; }
+  .btn.secondary:hover { background: #475569; }
+
+  .error { color: #f87171; font-size: .9rem; margin-top: 10px; min-height: 1.2em; }
+
+  .set {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 0;
+    border-bottom: 1px solid #334155;
+  }
+  .set:last-child { border-bottom: none; }
+  .set-label { width: 24px; font-weight: 700; color: var(--muted); }
+  .balls { display: flex; gap: 8px; flex-wrap: wrap; flex: 1; }
+  .ball {
+    width: 42px; height: 42px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800;
+    color: #fff;
+    text-shadow: 0 1px 2px rgba(0,0,0,.4);
+    box-shadow: inset -4px -4px 8px rgba(0,0,0,.25), inset 3px 3px 6px rgba(255,255,255,.3);
+    animation: pop .4s ease-out both;
+  }
+  @keyframes pop {
+    0% { transform: scale(0) rotate(-180deg); opacity: 0; }
+    100% { transform: scale(1) rotate(0); opacity: 1; }
+  }
+  .c1 { background: #fbc400; }
+  .c2 { background: #69c8f2; }
+  .c3 { background: #ff7272; }
+  .c4 { background: #aaaaaa; }
+  .c5 { background: #b0d840; }
+
+  .copy {
+    background: none; border: 1px solid #475569; color: var(--muted);
+    border-radius: 8px; padding: 6px 10px; cursor: pointer; font-size: .8rem;
+  }
+  .copy:hover { color: var(--text); border-color: var(--text); }
+
+  .stats { font-size: .85rem; color: var(--muted); margin-left: 34px; margin-top: -6px; padding-bottom: 8px; }
+
+  .empty { color: var(--muted); text-align: center; padding: 20px 0; }
+
+  .history-item { font-size: .9rem; color: var(--muted); padding: 6px 0; border-bottom: 1px dashed #334155; }
+  .history-item span { color: var(--text); font-family: monospace; }
+
+  footer { text-align: center; color: var(--muted); font-size: .8rem; margin-top: 10px; line-height: 1.6; }
+
+  @media (max-width: 480px) {
+    .ball { width: 36px; height: 36px; font-size: .9rem; }
+    .row { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>🍀 로또 번호 추천기</h1>
+    <p>행운의 번호 6개를 뽑아드립니다 (1 ~ 45)</p>
+  </header>
+
+  <section class="card">
+    <h2>⚙️ 옵션</h2>
+    <div class="options">
+      <div class="row">
+        <div>
+          <label for="count">게임 수</label>
+          <select id="count">
+            <option value="1">1게임</option>
+            <option value="3">3게임</option>
+            <option value="5" selected>5게임</option>
+            <option value="10">10게임</option>
+          </select>
+        </div>
+        <div>
+          <label for="mode">추천 방식</label>
+          <select id="mode">
+            <option value="random">완전 랜덤</option>
+            <option value="balanced">균형 조합 (홀짝·합계 필터)</option>
+          </select>
+        </div>
+      </div>
+      <div>
+        <label for="include">꼭 넣을 번호 (쉼표로 구분, 최대 5개)</label>
+        <input id="include" type="text" placeholder="예: 7, 17">
+      </div>
+      <div>
+        <label for="exclude">제외할 번호 (쉼표로 구분)</label>
+        <input id="exclude" type="text" placeholder="예: 4, 13, 44">
+      </div>
+    </div>
+    <button class="btn" id="generate">🎲 번호 생성하기</button>
+    <div class="error" id="error"></div>
+  </section>
+
+  <section class="card">
+    <h2>🎯 추천 번호</h2>
+    <div id="results"><div class="empty">버튼을 눌러 번호를 생성하세요</div></div>
+  </section>
+
+  <section class="card">
+    <h2>📜 최근 기록</h2>
+    <div id="history"><div class="empty">아직 기록이 없습니다</div></div>
+    <button class="btn secondary" id="clear" style="margin-top:12px">기록 지우기</button>
+  </section>
+
+  <footer>
+    로또는 매 회차 독립적인 무작위 추첨이므로 어떤 방법으로도 당첨 번호를 예측할 수 없습니다.<br>
+    재미로만 이용하시고, 건전한 구매 습관을 지켜주세요.
+  </footer>
+</div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const HISTORY_KEY = 'lotto-history';
+
+  function parseNumbers(text) {
+    return [...new Set(
+      text.split(/[,\s]+/).map(Number).filter(n => Number.isInteger(n) && n >= 1 && n <= 45)
+    )];
+  }
+
+  function randomInt(max) {
+    const arr = new Uint32Array(1);
+    crypto.getRandomValues(arr);
+    return arr[0] % max;
+  }
+
+  function pickSet(include, exclude) {
+    const pool = [];
+    for (let i = 1; i <= 45; i++) {
+      if (!include.includes(i) && !exclude.includes(i)) pool.push(i);
+    }
+    const picked = [...include];
+    while (picked.length < 6) {
+      const idx = randomInt(pool.length);
+      picked.push(pool.splice(idx, 1)[0]);
+    }
+    return picked.sort((a, b) => a - b);
+  }
+
+  function isBalanced(nums) {
+    const odd = nums.filter(n => n % 2).length;
+    const sum = nums.reduce((a, b) => a + b, 0);
+    let consecutive = 0;
+    for (let i = 1; i < nums.length; i++) if (nums[i] - nums[i - 1] === 1) consecutive++;
+    return odd >= 2 && odd <= 4 && sum >= 100 && sum <= 175 && consecutive <= 1;
+  }
+
+  function generate(include, exclude, balanced) {
+    if (!balanced) return pickSet(include, exclude);
+    for (let tries = 0; tries < 2000; tries++) {
+      const set = pickSet(include, exclude);
+      if (isBalanced(set)) return set;
+    }
+    return pickSet(include, exclude);
+  }
+
+  function colorClass(n) {
+    if (n <= 10) return 'c1';
+    if (n <= 20) return 'c2';
+    if (n <= 30) return 'c3';
+    if (n <= 40) return 'c4';
+    return 'c5';
+  }
+
+  function render(sets) {
+    const results = $('results');
+    results.innerHTML = '';
+    sets.forEach((nums, i) => {
+      const row = document.createElement('div');
+      row.className = 'set';
+      row.innerHTML = `<div class="set-label">${String.fromCharCode(65 + i)}</div>`;
+      const balls = document.createElement('div');
+      balls.className = 'balls';
+      nums.forEach((n, j) => {
+        const b = document.createElement('div');
+        b.className = `ball ${colorClass(n)}`;
+        b.textContent = n;
+        b.style.animationDelay = `${i * 0.08 + j * 0.06}s`;
+        balls.appendChild(b);
+      });
+      const copy = document.createElement('button');
+      copy.className = 'copy';
+      copy.textContent = '복사';
+      copy.onclick = () => {
+        navigator.clipboard.writeText(nums.join(', '));
+        copy.textContent = '✔';
+        setTimeout(() => (copy.textContent = '복사'), 1000);
+      };
+      row.append(balls, copy);
+      results.appendChild(row);
+
+      const odd = nums.filter(n => n % 2).length;
+      const sum = nums.reduce((a, b) => a + b, 0);
+      const stats = document.createElement('div');
+      stats.className = 'stats';
+      stats.textContent = `합계 ${sum} · 홀 ${odd} : 짝 ${6 - odd}`;
+      results.appendChild(stats);
+    });
+  }
+
+  function loadHistory() {
+    try { return JSON.parse(localStorage.getItem(HISTORY_KEY)) || []; } catch { return []; }
+  }
+
+  function renderHistory() {
+    const list = loadHistory();
+    const el = $('history');
+    if (!list.length) {
+      el.innerHTML = '<div class="empty">아직 기록이 없습니다</div>';
+      return;
+    }
+    el.innerHTML = list.map(h =>
+      `<div class="history-item">${h.time} — ${h.sets.map(s => `<span>[${s.join(', ')}]</span>`).join(' ')}</div>`
+    ).join('');
+  }
+
+  function saveHistory(sets) {
+    const list = loadHistory();
+    list.unshift({ time: new Date().toLocaleString('ko-KR'), sets });
+    localStorage.setItem(HISTORY_KEY, JSON.stringify(list.slice(0, 10)));
+    renderHistory();
+  }
+
+  $('generate').addEventListener('click', () => {
+    const include = parseNumbers($('include').value);
+    const exclude = parseNumbers($('exclude').value);
+    const count = Number($('count').value);
+    const balanced = $('mode').value === 'balanced';
+    const err = $('error');
+    err.textContent = '';
+
+    if (include.length > 5) return (err.textContent = '꼭 넣을 번호는 최대 5개까지 가능합니다.');
+    if (include.some(n => exclude.includes(n))) return (err.textContent = '같은 번호를 포함과 제외에 동시에 넣을 수 없습니다.');
+    if (45 - exclude.length < 6) return (err.textContent = '제외 번호가 너무 많습니다.');
+
+    const sets = Array.from({ length: count }, () => generate(include, exclude, balanced));
+    render(sets);
+    saveHistory(sets);
+  });
+
+  $('clear').addEventListener('click', () => {
+    localStorage.removeItem(HISTORY_KEY);
+    renderHistory();
+  });
+
+  renderHistory();
+</script>
+</body>
+</html>
