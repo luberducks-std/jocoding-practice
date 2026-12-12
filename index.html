@@ -4,19 +4,54 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>로또 번호 추천기</title>
+<script>
+  (function () {
+    var saved = localStorage.getItem('theme');
+    var theme = saved || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+    document.documentElement.setAttribute('data-theme', theme);
+  })();
+</script>
 <style>
   :root {
     --bg: #0f172a;
+    --bg-glow: #1e1b4b;
     --card: #1e293b;
     --text: #e2e8f0;
     --muted: #94a3b8;
     --accent: #6366f1;
     --accent-hover: #818cf8;
+    --border: #334155;
+    --input-bg: #0f172a;
+    --btn2: #334155;
+    --btn2-hover: #475569;
+    --btn2-text: #fff;
+    --shadow: rgba(0,0,0,.3);
+    --error: #f87171;
+    color-scheme: dark;
+  }
+  [data-theme="light"] {
+    --bg: #f8fafc;
+    --bg-glow: #e0e7ff;
+    --card: #ffffff;
+    --text: #0f172a;
+    --muted: #64748b;
+    --accent: #4f46e5;
+    --accent-hover: #6366f1;
+    --border: #e2e8f0;
+    --input-bg: #f8fafc;
+    --btn2: #e2e8f0;
+    --btn2-hover: #cbd5e1;
+    --btn2-text: #0f172a;
+    --shadow: rgba(15,23,42,.08);
+    --error: #dc2626;
+    color-scheme: light;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
     font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
-    background: radial-gradient(circle at top, #1e1b4b, var(--bg) 60%);
+    background: radial-gradient(circle at top, var(--bg-glow), var(--bg) 60%);
+    background-attachment: fixed;
+    transition: background-color .3s, color .3s;
     color: var(--text);
     min-height: 100vh;
     display: flex;
@@ -33,7 +68,8 @@
     border-radius: 16px;
     padding: 24px;
     margin-bottom: 20px;
-    box-shadow: 0 10px 30px rgba(0,0,0,.3);
+    box-shadow: 0 10px 30px var(--shadow);
+    transition: background .3s;
   }
   .card h2 { font-size: 1.1rem; margin-bottom: 14px; }
 
@@ -43,8 +79,8 @@
     width: 100%;
     padding: 10px 12px;
     border-radius: 10px;
-    border: 1px solid #334155;
-    background: #0f172a;
+    border: 1px solid var(--border);
+    background: var(--input-bg);
     color: var(--text);
     font-size: 1rem;
   }
@@ -65,17 +101,17 @@
   }
   .btn:hover { background: var(--accent-hover); }
   .btn:active { transform: scale(.98); }
-  .btn.secondary { background: #334155; font-size: .9rem; padding: 10px; }
-  .btn.secondary:hover { background: #475569; }
+  .btn.secondary { background: var(--btn2); color: var(--btn2-text); font-size: .9rem; padding: 10px; }
+  .btn.secondary:hover { background: var(--btn2-hover); }
 
-  .error { color: #f87171; font-size: .9rem; margin-top: 10px; min-height: 1.2em; }
+  .error { color: var(--error); font-size: .9rem; margin-top: 10px; min-height: 1.2em; }
 
   .set {
     display: flex;
     align-items: center;
     gap: 10px;
     padding: 12px 0;
-    border-bottom: 1px solid #334155;
+    border-bottom: 1px solid var(--border);
   }
   .set:last-child { border-bottom: none; }
   .set-label { width: 24px; font-weight: 700; color: var(--muted); }
@@ -101,7 +137,7 @@
   .c5 { background: #b0d840; }
 
   .copy {
-    background: none; border: 1px solid #475569; color: var(--muted);
+    background: none; border: 1px solid var(--border); color: var(--muted);
     border-radius: 8px; padding: 6px 10px; cursor: pointer; font-size: .8rem;
   }
   .copy:hover { color: var(--text); border-color: var(--text); }
@@ -110,8 +146,18 @@
 
   .empty { color: var(--muted); text-align: center; padding: 20px 0; }
 
-  .history-item { font-size: .9rem; color: var(--muted); padding: 6px 0; border-bottom: 1px dashed #334155; }
+  .history-item { font-size: .9rem; color: var(--muted); padding: 6px 0; border-bottom: 1px dashed var(--border); }
   .history-item span { color: var(--text); font-family: monospace; }
+
+  .theme-toggle {
+    position: fixed; top: 16px; right: 16px;
+    width: 44px; height: 44px; border-radius: 50%;
+    border: 1px solid var(--border); background: var(--card); color: var(--text);
+    font-size: 1.3rem; cursor: pointer;
+    box-shadow: 0 4px 12px var(--shadow);
+    transition: transform .2s, background .3s;
+  }
+  .theme-toggle:hover { transform: rotate(20deg) scale(1.08); }
 
   footer { text-align: center; color: var(--muted); font-size: .8rem; margin-top: 10px; line-height: 1.6; }
 
@@ -122,6 +168,7 @@
 </style>
 </head>
 <body>
+<button class="theme-toggle" id="themeToggle" aria-label="테마 전환"></button>
 <div class="container">
   <header>
     <h1>🍀 로또 번호 추천기</h1>
@@ -313,6 +360,19 @@
     localStorage.removeItem(HISTORY_KEY);
     renderHistory();
   });
+
+  function applyTheme(theme) {
+    document.documentElement.setAttribute('data-theme', theme);
+    const btn = $('themeToggle');
+    btn.textContent = theme === 'dark' ? '☀️' : '🌙';
+    btn.title = theme === 'dark' ? '라이트 모드로 전환' : '다크 모드로 전환';
+  }
+  $('themeToggle').addEventListener('click', () => {
+    const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    localStorage.setItem('theme', next);
+    applyTheme(next);
+  });
+  applyTheme(document.documentElement.getAttribute('data-theme'));
 
   renderHistory();
 </script>
