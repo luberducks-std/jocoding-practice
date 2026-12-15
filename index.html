@@ -159,6 +159,26 @@
   }
   .theme-toggle:hover { transform: rotate(20deg) scale(1.08); }
 
+  .contact { display: grid; gap: 14px; }
+  .contact label { display: block; font-size: .9rem; color: var(--muted); margin-bottom: 6px; }
+  .contact input, .contact textarea {
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--input-bg);
+    color: var(--text);
+    font-size: 1rem;
+    font-family: inherit;
+  }
+  .contact textarea { min-height: 120px; resize: vertical; }
+  .contact .req { color: var(--error); }
+  .contact .hp { display: none; }
+  .btn:disabled { opacity: .6; cursor: not-allowed; }
+  .form-status { font-size: .9rem; margin-top: 10px; min-height: 1.2em; }
+  .form-status.ok { color: #22c55e; }
+  .form-status.fail { color: var(--error); }
+
   footer { text-align: center; color: var(--muted); font-size: .8rem; margin-top: 10px; line-height: 1.6; }
 
   @media (max-width: 480px) {
@@ -218,6 +238,34 @@
     <h2>📜 최근 기록</h2>
     <div id="history"><div class="empty">아직 기록이 없습니다</div></div>
     <button class="btn secondary" id="clear" style="margin-top:12px">기록 지우기</button>
+  </section>
+
+  <section class="card">
+    <h2>🤝 제휴 문의</h2>
+    <form id="contactForm" class="contact" action="https://formspree.io/f/mgayylrw" method="POST">
+      <input type="hidden" name="_subject" value="[로또 번호 추천기] 제휴 문의">
+      <input type="text" name="_gotcha" class="hp" tabindex="-1" autocomplete="off">
+      <div class="row">
+        <div>
+          <label for="cName">이름 <span class="req">*</span></label>
+          <input id="cName" name="name" type="text" required maxlength="50">
+        </div>
+        <div>
+          <label for="cCompany">회사 / 단체명</label>
+          <input id="cCompany" name="company" type="text" maxlength="100">
+        </div>
+      </div>
+      <div>
+        <label for="cEmail">이메일 <span class="req">*</span></label>
+        <input id="cEmail" name="email" type="email" required placeholder="name@example.com">
+      </div>
+      <div>
+        <label for="cMessage">문의 내용 <span class="req">*</span></label>
+        <textarea id="cMessage" name="message" required maxlength="2000" placeholder="제휴 제안 내용을 자유롭게 적어주세요"></textarea>
+      </div>
+      <button class="btn" type="submit" id="contactSubmit">📨 문의 보내기</button>
+    </form>
+    <div class="form-status" id="formStatus" role="status"></div>
   </section>
 
   <footer>
@@ -373,6 +421,39 @@
     applyTheme(next);
   });
   applyTheme(document.documentElement.getAttribute('data-theme'));
+
+  $('contactForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const form = e.target;
+    const status = $('formStatus');
+    const btn = $('contactSubmit');
+    btn.disabled = true;
+    btn.textContent = '보내는 중...';
+    status.className = 'form-status';
+    status.textContent = '';
+    try {
+      const res = await fetch(form.action, {
+        method: 'POST',
+        body: new FormData(form),
+        headers: { Accept: 'application/json' },
+      });
+      if (res.ok) {
+        form.reset();
+        status.className = 'form-status ok';
+        status.textContent = '문의가 접수되었습니다. 빠르게 회신드릴게요!';
+      } else {
+        const data = await res.json().catch(() => ({}));
+        status.className = 'form-status fail';
+        status.textContent = (data.errors && data.errors.map(x => x.message).join(', ')) || '전송에 실패했습니다. 잠시 후 다시 시도해주세요.';
+      }
+    } catch {
+      status.className = 'form-status fail';
+      status.textContent = '네트워크 오류로 전송에 실패했습니다.';
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '📨 문의 보내기';
+    }
+  });
 
   renderHistory();
 </script>
