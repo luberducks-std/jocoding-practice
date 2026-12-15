@@ -1,0 +1,7 @@
+# 비밀 정보 (절대 커밋 금지)
+token.txt
+*token*.txt
+*.env
+.env*
+*secret*
+*.key
