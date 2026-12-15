@@ -4,6 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>로또 번호 추천기</title>
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1642334439823826"
+     crossorigin="anonymous"></script>
 <script>
   (function () {
     var saved = localStorage.getItem('theme');
@@ -427,9 +429,15 @@
     const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
     localStorage.setItem('theme', next);
     applyTheme(next);
-    // Disqus는 로드 시점의 글자색으로 테마를 정하므로, 테마 전환 후 다시 그림
-    if (window.DISQUS) DISQUS.reset({ reload: true, config: disqus_config });
+    // Disqus는 로드 시점의 글자색·배경색으로 테마를 정함.
+    // 색 전환 애니메이션(.3s)이 끝나기 전에 다시 그리면 이전 테마 색을 읽어
+    // 흰 배경에 흰 글씨가 되므로, 전환이 끝난 뒤에 다시 그림
+    clearTimeout(disqusResetTimer);
+    disqusResetTimer = setTimeout(() => {
+      if (window.DISQUS) DISQUS.reset({ reload: true, config: disqus_config });
+    }, 400);
   });
+  let disqusResetTimer;
   applyTheme(document.documentElement.getAttribute('data-theme'));
 
   $('contactForm').addEventListener('submit', async (e) => {
